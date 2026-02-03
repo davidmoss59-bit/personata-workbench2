@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Projects collection - all authenticated users can read/write all projects
+    match /projects/{projectId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // User settings - each user can only read/write their own settings
+    match /users/{userId}/settings/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Shared settings (API keys, admin password) - all authenticated users can read/write
+    match /shared/settings {
+      allow read, write: if request.auth != null;
+    }
+
+    // Projects index (lightweight list for fast loading)
+    match /projectsIndex/{projectId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
